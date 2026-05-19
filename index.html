@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gran Reto de la Unión Europea</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --eu-blue: #003399;
+            --eu-gold: #FFCC00;
+            --cyber-black: #050a14;
+            --neon-blue: #00f2ff;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--cyber-black);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* --- FONDO ANIMADO --- */
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0; z-index: -1;
+            background: radial-gradient(circle at center, #00339933 0%, #050a14 100%);
+        }
+
+        /* --- CONTENEDORES --- */
+        .screen {
+            display: none;
+            height: 100vh;
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 20px;
+            text-align: center;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        .active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- TEXTOS --- */
+        .title-anim {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            color: var(--eu-gold);
+            text-shadow: 0 0 20px var(--eu-gold);
+            margin-bottom: 1rem;
+            animation: glow 2s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px var(--eu-gold); }
+            to { text-shadow: 0 0 30px var(--eu-gold), 0 0 10px white; }
+        }
+
+        /* --- BOTONES --- */
+        .btn {
+            background: var(--eu-blue);
+            color: white;
+            border: 2px solid var(--eu-gold);
+            padding: 15px 40px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px var(--eu-blue);
+            text-transform: uppercase;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            background: var(--eu-gold);
+            color: var(--eu-blue);
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px var(--eu-gold);
+        }
+
+        /* --- TARJETAS MINIJUEGOS --- */
+        .grid-games {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 30px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.4s;
+        }
+
+        .card:hover {
+            transform: rotateY(10deg) translateY(-10px);
+            background: rgba(0, 51, 153, 0.4);
+            border-color: var(--eu-gold);
+        }
+
+        .card i { font-size: 3rem; color: var(--eu-gold); margin-bottom: 15px; }
+
+        /* --- HUD JUEGO --- */
+        .hud {
+            position: absolute;
+            top: 20px;
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 10px;
+            background: #222;
+            margin: 20px 0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        #timer-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-blue), var(--eu-gold));
+            transition: width 1s linear;
+        }
+
+        /* --- RESPUESTAS --- */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        .option-btn {
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: 0.3s;
+        }
+
+        .option-btn:hover { background: rgba(255,255,255,0.2); border-color: var(--neon-blue); }
+
+        /* --- MEDIA QUERIES --- */
+        @media (max-width: 600px) {
+            .title-anim { font-size: 2rem; }
+            .options-grid { grid-template-columns: 1fr; }
+            .grid-games { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div id="start-screen" class="screen active">
+        <h1 class="title-anim">🇪🇺 Feliz Día de la Unión Europea 🇪🇺</h1>
+        <p style="font-size: 1.5rem; margin-bottom: 2rem;">Bienvenido al gran reto europeo</p>
+        <button class="btn" onclick="goToMenu()">Comenzar</button>
+        <div style="margin-top: 30px;">
+            <button onclick="toggleMusic()" class="btn" style="padding: 10px 20px; font-size: 0.8rem;">
+                <i id="music-icon" class="fas fa-volume-up"></i> Sonido
+            </button>
+        </div>
+    </div>
+
+    <div id="menu-screen" class="screen">
+        <h2 class="title-anim" style="font-size: 2rem;">Selecciona tu Desafío</h2>
+        <div class="grid-games">
+            <div class="card" onclick="selectGame('trivia')">
+                <i class="fas fa-brain"></i>
+                <h3>Trivia Europea</h3>
+                <p>Cultura e historia</p>
+            </div>
+            <div class="card" onclick="selectGame('flags')">
+                <i class="fas fa-flag"></i>
+                <h3>Banderas</h3>
+                <p>¿Conoces sus colores?</p>
+            </div>
+            <div class="card" onclick="selectGame('institutions')">
+                <i class="fas fa-landmark"></i>
+                <h3>Instituciones</h3>
+                <p>El corazón de la UE</p>
+            </div>
+            <div class="card" onclick="selectGame('cyber')">
+                <i class="fas fa-user-shield"></i>
+                <h3>Ciberseguridad</h3>
+                <p>Protección digital</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="difficulty-screen" class="screen">
+        <h2 class="title-anim" style="font-size: 2rem;">Nivel de Seguridad</h2>
+        <div>
+            <button class="btn" onclick="startQuiz('easy')" style="border-color: #00ff88;">Fácil</button>
+            <button class="btn" onclick="startQuiz('hard')" style="border-color: #ffaa00;">Difícil</button>
+            <button class="btn" onclick="startQuiz('impossible')" style="border-color: #ff0044;">Imposible</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="hud">
+            <div>MODO: <span id="hud-mode" style="color:var(--eu-gold)">---</span></div>
+            <div>PROGRESO: <span id="hud-current">1</span>/10</div>
+            <div>PUNTOS: <span id="hud-score" style="color:var(--neon-blue)">0</span></div>
+        </div>
+        
+        <div class="timer-bar"><div id="timer-fill"></div></div>
+        
+        <h2 id="question-text" style="margin-bottom: 30px; min-height: 80px;">Cargando pregunta...</h2>
+        
+        <div id="options-container" class="options-grid">
+            </div>
+
+        <p id="fact-box" style="margin-top: 30px; font-style: italic; color: #aaa;"></p>
+    </div>
+
+    <div id="final-screen" class="screen">
+        <h1 id="final-title" class="title-anim">Resultado</h1>
+        <p id="final-message" style="font-size: 1.5rem; margin-bottom: 2rem;"></p>
+        <div style="font-size: 1.2rem; margin-bottom: 2rem;">
+            Aciertos: <span id="final-hits" style="color: #00ff88;"></span> | 
+            Fallos: <span id="final-miss" style="color: #ff0044;"></span>
+        </div>
+        <button class="btn" onclick="location.reload()">Jugar otra vez</button>
+    </div>
+
+    <script>
+        /**
+         * CONFIGURACIÓN DE DATOS (Preguntas simplificadas para el ejemplo)
+         */
+        const gameData = {
+            trivia: [
+                { q: "¿Cuántos países forman la UE actualmente?", a: ["25", "27", "28", "30"], c: 1, fact: "Croacia fue el último en unirse en 2013." },
+                { q: "¿Cuál es el lema de la Unión Europea?", a: ["Libertad e igualdad", "Unida en la diversidad", "Paz y prosperidad", "Europa es vida"], c: 1, fact: "Se utiliza desde el año 2000." },
+                { q: "¿En qué ciudad se firmó el tratado que creó la UE?", a: ["París", "Madrid", "Maastricht", "Roma"], c: 2, fact: "El Tratado de Maastricht se firmó en 1992." },
+                { q: "¿Cuál es el himno oficial?", a: ["Novena Sinfonía", "Himno de la Alegría", "Marcha Radetzky", "El Danubio Azul"], c: 1, fact: "Es música de Beethoven sin letra." },
+                { q: "¿Qué país abandonó la UE en 2020?", a: ["Grecia", "Reino Unido", "Noruega", "Suiza"], c: 1, fact: "Este proceso se conoció como Brexit." },
+                { q: "¿Cuál es la moneda común?", a: ["Libra", "Dólar", "Euro", "Franco"], c: 2, fact: "El euro circula físicamente desde 2002." },
+                { q: "¿Cuándo se celebra el Día de Europa?", a: ["1 de mayo", "9 de mayo", "12 de octubre", "24 de diciembre"], c: 1, fact: "Conmemora la Declaración Schuman de 1950." },
+                { q: "¿Qué país tiene más habitantes?", a: ["Francia", "Italia", "España", "Alemania"], c: 3, fact: "Alemania tiene más de 83 millones." },
+                { q: "¿Qué cordillera separa Europa de Asia?", a: ["Andes", "Urales", "Alpes", "Himalaya"], c: 1, fact: "Los Urales están principalmente en Rusia." },
+                { q: "¿Cuál es la isla más grande de la UE?", a: ["Córcega", "Irlanda", "Sicilia", "Chipre"], c: 1, fact: "Irlanda es un estado miembro independiente." }
+            ],
+            flags: [
+                { q: "Franja azul, blanca y roja vertical es...", a: ["Holanda", "Francia", "Italia", "Luxemburgo"], c: 1, fact: "Es la famosa Tricolore." },
+                { q: "¿Qué bandera tiene un círculo de 12 estrellas amarillas?", a: ["España", "Grecia", "Unión Europea", "Bélgica"], c: 2, fact: "El número 12 simboliza la perfección y la unidad." },
+                { q: "Amarillo, rojo y negro horizontal:", a: ["Bélgica", "Alemania", "España", "Rumanía"], c: 1, fact: "Colores heredados del Sacro Imperio Romano." },
+                { q: "Azul con cruz blanca:", a: ["Finlandia", "Grecia", "Suecia", "Dinamarca"], c: 1, fact: "Simboliza el mar y la pureza." },
+                { q: "Verde, blanca y roja vertical:", a: ["Hungría", "Bulgaria", "Italia", "Irlanda"], c: 2, fact: "Diseño inspirado en la bandera francesa." },
+                { q: "¿Qué bandera tiene una cruz roja sobre fondo blanco?", a: ["Inglaterra", "Dinamarca", "Austria", "Malta"], c: 0, fact: "Es la cruz de San Jorge." },
+                { q: "Tres franjas horizontales (Roja, Blanca, Roja):", a: ["Austria", "Polonia", "Letonia", "Mónaco"], c: 0, fact: "Una de las banderas más antiguas del mundo." },
+                { q: "Azul con una cruz amarilla:", a: ["Noruega", "Suecia", "Islandia", "Ucrania"], c: 1, fact: "Es la cruz nórdica." },
+                { q: "Blanca y Roja horizontal (Solo 2 colores):", a: ["Indonesia", "Polonia", "Rusia", "Rep. Checa"], c: 1, fact: "Polonia tiene el blanco arriba." },
+                { q: "¿Qué bandera tiene una rueda azul en el centro?", a: ["Eslovaquia", "Eslovenia", "Portugal", "Chipre"], c: 2, fact: "Representa la esfera armilar." }
+            ],
+            institutions: [
+                { q: "¿Dónde está la sede principal del Parlamento?", a: ["Bruselas", "Estrasburgo", "Luxemburgo", "Frankfurt"], c: 1, fact: "Tiene sedes en ambas ciudades." },
+                { q: "¿Quién gestiona el Euro?", a: ["Banco Mundial", "Banco Central Europeo", "FMI", "Wall Street"], c: 1, fact: "Su sede está en Frankfurt." },
+                { q: "¿Cómo se eligen los Eurodiputados?", a: ["A dedo", "Voto directo ciudadanos", "Por sorteo", "Los eligen los reyes"], c: 1, fact: "Hay elecciones cada 5 años." },
+                { q: "¿Qué institución propone las leyes?", a: ["Comisión Europea", "Tribunal de Justicia", "OTAN", "Europol"], c: 0, fact: "Es el brazo ejecutivo de la UE." },
+                { q: "¿Cuántas estrellas tiene la bandera europea?", a: ["10", "12", "15", "27"], c: 1, fact: "Siempre son 12, no cambian con los países." },
+                { q: "¿Qué tribunal vela por las leyes de la UE?", a: ["Tribunal Supremo", "Tribunal de Justicia UE", "Tribunal de Haya", "Corte Penal"], c: 1, fact: "Tiene su sede en Luxemburgo." },
+                { q: "¿Cuál es el cargo de Ursula von der Leyen?", a: ["Reina", "Presidenta de la Comisión", "Jefa del Ejército", "Secretaria"], c: 1, fact: "Fue elegida en 2019." },
+                { q: "¿Qué es el Espacio Schengen?", a: ["Un museo", "Zona sin fronteras internas", "Un cohete", "Un tipo de queso"], c: 1, fact: "Permite viajar sin pasaporte entre países socios." },
+                { q: "¿Qué ciudad es la 'Capital' de la UE?", a: ["París", "Berlín", "Bruselas", "Ginebra"], c: 2, fact: "Alberga la mayoría de las instituciones." },
+                { q: "¿Qué institución representa a los Gobiernos?", a: ["El Consejo", "El Parlamento", "La Comisión", "El Defensor"], c: 0, fact: "Reúne a los ministros de cada país." }
+            ],
+            cyber: [
+                { q: "¿Qué es el RGPD?", a: ["Un virus", "Reglamento de Datos", "Un hacker", "Una red wifi"], c: 1, fact: "Es la ley de privacidad más estricta del mundo." },
+                { q: "¿Qué significa 'Phishing'?", a: ["Ir a pescar", "Suplantación de identidad", "Comprar barato", "Un juego"], c: 1, fact: "Buscan robar tus claves mediante engaños." },
+                { q: "¿Cuál es una contraseña segura?", a: ["123456", "password", "Eup@2024!_X", "mi_nombre"], c: 2, fact: "Debe tener símbolos, números y mayúsculas." },
+                { q: "¿Qué indica el candado en la web?", a: ["Web de pago", "Conexión cifrada", "Web prohibida", "Sin virus"], c: 1, fact: "Usa el protocolo HTTPS." },
+                { q: "¿Qué es la Doble Autenticación?", a: ["Escribir dos veces", "Código extra al móvil", "Dos monitores", "Dos teclados"], c: 1, fact: "Añade una capa vital de seguridad." },
+                { q: "¿Qué agencia protege a la UE de ciberataques?", a: ["FBI", "CIA", "ENISA", "Interpol"], c: 2, fact: "Es la Agencia Europea de Ciberseguridad." },
+                { q: "¿Qué hacer si recibes un mail raro de tu banco?", a: ["Abrirlo", "Borrarlo y avisar", "Dar mis claves", "Reenviarlo"], c: 1, fact: "Los bancos nunca piden claves por mail." },
+                { q: "¿Qué es un Malware?", a: ["Ropa técnica", "Software malicioso", "Un disco duro", "Un antivirus"], c: 1, fact: "Incluye virus, troyanos y spyware." },
+                { q: "¿Es seguro usar wifi pública para el banco?", a: ["Sí", "No", "Solo si es rápida", "Solo en aeropuertos"], c: 1, fact: "Es muy fácil interceptar datos en redes abiertas." },
+                { q: "¿A quién pertenecen tus datos según la UE?", a: ["A Google", "A ti", "Al Gobierno", "A nadie"], c: 1, fact: "El RGPD dice que tú eres el dueño absoluto." }
+            ]
+        };
+
+        /**
+         * LÓGICA DEL JUEGO
+         */
+        let currentMode = '';
+        let currentDifficulty = '';
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let hits = 0;
+        let miss = 0;
+        let timer;
+        let timeLeft = 15;
+        let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Sonidos
+        function playSound(freq, type, duration) {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function goToMenu() {
+            playSound(440, 'sine', 0.1);
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('menu-screen').classList.add('active');
+        }
+
+        function selectGame(mode) {
+            playSound(554, 'sine', 0.1);
+            currentMode = mode;
+            document.getElementById('menu-screen').classList.remove('active');
+            document.getElementById('difficulty-screen').classList.add('active');
+        }
+
+        function startQuiz(diff) {
+            playSound(659, 'sine', 0.1);
+            currentDifficulty = diff;
+            currentQuestionIdx = 0;
+            score = 0; hits = 0; miss = 0;
+            
+            document.getElementById('difficulty-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            document.getElementById('hud-mode').innerText = currentMode.toUpperCase();
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const data = gameData[currentMode][currentQuestionIdx];
+            document.getElementById('hud-current').innerText = currentQuestionIdx + 1;
+            document.getElementById('hud-score').innerText = score;
+            document.getElementById('question-text').innerText = data.q;
+            document.getElementById('fact-box').innerText = "";
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            data.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(i);
+                container.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = 15;
+            if(currentDifficulty === 'hard') timeLeft = 10;
+            if(currentDifficulty === 'impossible') timeLeft = 5;
+
+            const fill = document.getElementById('timer-fill');
+            fill.style.transition = 'none';
+            fill.style.width = '100%';
+            
+            setTimeout(() => {
+                fill.style.transition = `width ${timeLeft}s linear`;
+                fill.style.width = '0%';
+            }, 50);
+
+            timer = setInterval(() => {
+                timeLeft--;
+                if(timeLeft < 0) {
+                    clearInterval(timer);
+                    checkAnswer(-1); // Tiempo agotado
+                }
+            }, 1000);
+        }
+
+        function checkAnswer(idx) {
+            clearInterval(timer);
+            const data = gameData[currentMode][currentQuestionIdx];
+            const btns = document.getElementsByClassName('option-btn');
+            
+            if(idx === data.c) {
+                playSound(880, 'sine', 0.2);
+                score += (currentDifficulty === 'easy' ? 10 : currentDifficulty === 'hard' ? 20 : 50);
+                hits++;
+                if(idx !== -1) btns[idx].style.background = "#00ff88";
+            } else {
+                playSound(110, 'square', 0.3);
+                miss++;
+                if(idx !== -1) btns[idx].style.background = "#ff0044";
+                btns[data.c].style.background = "#00ff88";
+                btns[data.c].style.boxShadow = "0 0 20px #00ff88";
+            }
+
+            document.getElementById('fact-box').innerText = "💡 Curiosidad: " + data.fact;
+
+            setTimeout(() => {
+                currentQuestionIdx++;
+                if(currentQuestionIdx < 10) {
+                    loadQuestion();
+                } else {
+                    showFinal();
+                }
+            }, 2500);
+        }
+
+        function showFinal() {
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('final-screen').classList.add('active');
+            
+            const msg = hits >= 7 ? "🎉 ¡Eres un chico muy listo! Has superado el reto europeo 🎉" : "📚 Tienes que mejorar, pero puedes volver a intentarlo";
+            document.getElementById('final-message').innerText = msg;
+            document.getElementById('final-hits').innerText = hits;
+            document.getElementById('final-miss').innerText = miss;
+            
+            if(hits >= 7) playSound(523, 'sine', 0.5);
+        }
+
+        /**
+         * ANIMACIONES DE FONDO (Canvas)
+         */
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function initParticles() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            for(let i=0; i<100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 3,
+                    speedX: (Math.random() - 0.5) * 1,
+                    speedY: (Math.random() - 0.5) * 1,
+                    color: Math.random() > 0.5 ? '#FFCC00' : '#003399'
+                });
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0,0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                ctx.fill();
+                p.x += p.speedX;
+                p.y += p.speedY;
+                if(p.x < 0 || p.x > canvas.width) p.speedX *= -1;
+                if(p.y < 0 || p.y > canvas.height) p.speedY *= -1;
+            });
+            requestAnimationFrame(drawParticles);
+        }
+
+        window.onresize = initParticles;
+        initParticles();
+        drawParticles();
+
+        function toggleMusic() {
+            // Activa el contexto de audio si estaba suspendido (política de navegadores)
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            let icon = document.getElementById('music-icon');
+            icon.classList.toggle('fa-volume-up');
+            icon.classList.toggle('fa-volume-mute');
+        }
+    </script>
+</body>
+</html>
